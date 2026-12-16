@@ -1,11 +1,20 @@
 package main
 
 import (
+	"fmt"
+	"os"
+
 	laravel "go.laravel.com"
 
 	"app/bootstrap"
 )
 
 func main() {
-	laravel.Run(bootstrap.Options())
+	options := bootstrap.Options()
+	if err := prepare(&options); err != nil {
+		fmt.Fprintln(os.Stderr, "makkas:", err)
+		os.Exit(1)
+	}
+
+	laravel.Run(options)
 }
