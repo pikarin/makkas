@@ -14,6 +14,10 @@ Issues and specs for this repo live as GitHub issues. Use the `gh` CLI for all o
 
 Infer the repo from `git remote -v`; `gh` does this automatically when run inside a clone.
 
+## Observed facts in tickets
+
+A path, command name, flag, or output written into a ticket comes from running the command or opening the file. State anything taken from reading or memory as `unverified`, with the command that would settle it, and keep it out of the acceptance criteria.
+
 ## Pull requests as a triage surface
 
 **PRs as a request surface: no.** _(Set to `yes` if this repo treats external PRs as feature requests; `/triage` reads this flag.)_
