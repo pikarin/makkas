@@ -1,58 +1,58 @@
 name: CI
 
 on:
-  pull_request:
-  push:
-    branches: [main]
+    pull_request:
+    push:
+        branches: [main]
 
 permissions:
-  contents: read
+    contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+    group: ci-${{ github.ref }}
+    cancel-in-progress: true
 
 jobs:
-  check:
-    # scripts/smoke.sh builds for macOS arm64 and uses BSD stat and lsof.
-    runs-on: macos-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          # scripts/build.sh reads the version from git describe.
-          fetch-depth: 0
+    check:
+        # scripts/smoke.sh builds for macOS arm64 and uses BSD stat and lsof.
+        runs-on: macos-latest
+        timeout-minutes: 20
+        steps:
+            - uses: actions/checkout@v7
+              with:
+                  # scripts/build.sh reads the version from git describe.
+                  fetch-depth: 0
 
-      - uses: actions/setup-go@v7
-        with:
-          go-version-file: go.mod
+            - uses: actions/setup-go@v7
+              with:
+                  go-version-file: go.mod
 
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: npm
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: 24
+                  cache: npm
 
-      - name: Go format
-        run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
+            - name: Go format
+              run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
 
-      - name: Go vet
-        run: go vet ./...
+            - name: Go vet
+              run: go vet ./...
 
-      - name: Go test
-        run: go test ./...
+            - name: Go test
+              run: go test ./...
 
-      - name: Install frontend dependencies
-        run: npm ci
+            - name: Install frontend dependencies
+              run: npm ci
 
-      - name: Frontend types
-        run: npm run types:check
+            - name: Frontend types
+              run: npm run types:check
 
-      - name: Frontend lint and format
-        run: npm run check
+            - name: Frontend lint and format
+              run: npm run check
 
-      - name: Build and smoke-test the release binary
-        run: scripts/smoke.sh
+            - name: Build and smoke-test the release binary
+              run: scripts/smoke.sh
 
-      # Needs public/build, which the smoke test has just produced.
-      - name: Go vet (desktop)
-        run: go vet -tags desktop ./...
+            # Needs public/build, which the smoke test has just produced.
+            - name: Go vet (desktop)
+              run: go vet -tags desktop ./...
