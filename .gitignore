@@ -13,6 +13,7 @@
 /app
 /app.exe
 /bootstrap/ssr
+/dist
 /node_modules
 /public/build
 /public/hot
