@@ -46,3 +46,12 @@ Load the relevant skill under `.agents/skills/` when working on these areas:
 - `testing-laravel-go-apps` — Writing feature tests, database/factory/seeder setup, faking subsystems, and testing jobs and scheduled code directly.
 - `inertia-frontend` — Building Inertia v3 + React + TypeScript pages, forms, shared props, and Vite Plus assets.
 - `upgrading-laravel-go` — Upgrading `go.laravel.com` to the latest release and applying applicable changes from the bundled `docs/upgrade.md`.
+
+## Project Rules
+
+- References: `docs/prd.md`, `docs/tax-research-coretax.md`, `docs/embed-frontend-go.md`. Read the relevant ones before planning or changing behavior.
+- Stack: Laravel for Go (beta; never upgrade `go.laravel.com` without a dedicated ticket), SQLite stored outside the binary, frontend embedded into the binary (Option A in `docs/embed-frontend-go.md`).
+- Tax engine lives in `internal/taxengine`: pure Go, no `go.laravel.com` imports, no I/O, no floats. Rupiah amounts are integers; percentages are basis points (27.5% = 2750).
+- Privacy: never ask for, store, or commit real figures, NIK/NPWP numbers, or real tax documents. Use disguised sample numbers in code, tests, tickets, and prompts.
+- Every tax rule value must carry a source reference and a verification status (`official`, `secondary`, or `unverified`). Never guess rule numbers, rates, or Coretax menu names; mark unknowns as `unverified` and open a research ticket.
+- Research branches stay local; never push `research/*` branches.
