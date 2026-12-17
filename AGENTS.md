@@ -24,7 +24,12 @@ This is a full-stack Laravel for Go application with an Inertia + React + TypeSc
 - Format Go: `gofmt -w .`
 - Typecheck frontend: `npm run types:check`
 - Lint/format frontend: `npm run check` / `npm run check:fix`
-- Build frontend assets: `npm run build` (or `npm run build:ssr` for SSR)
+- Build frontend assets: `npm run build` (never SSR: the release binary has no Node at runtime)
+- Run the dev server: `laravel dev` (or `npm run dev`), at `http://127.0.0.1:8000`. SQLite at `storage/database.sqlite`, `sync` queue, no external services. Fresh clone setup is in `README.md`.
+- Build the release binary: `scripts/build.sh` writes `dist/makkas` (macOS arm64; `desktop` build tag).
+- Smoke-test the release binary: `scripts/smoke.sh` builds it, runs it from an empty folder outside the repo, and checks what it serves. Run it after touching `internal/datadir`, `prepare_desktop.go`, `public/embed_desktop.go`, or the scripts.
+- Vet the release-only code: `go vet -tags desktop ./...` (needs `public/build`, so build the frontend first).
+- The release binary keeps everything in its data directory: `data/` beside the binary, or `MAKKAS_DATA_DIR`. It listens on `127.0.0.1:8765`.
 
 ## Conventions
 
@@ -50,7 +55,7 @@ Load the relevant skill under `.agents/skills/` when working on these areas:
 ## Project Rules
 
 - References: `docs/prd.md`, `docs/tax-research-coretax.md`, `docs/embed-frontend-go.md`. Read the relevant ones before planning or changing behavior.
-- Stack: Laravel for Go (beta; never upgrade `go.laravel.com` without a dedicated ticket), SQLite stored outside the binary, frontend embedded into the binary (Option A in `docs/embed-frontend-go.md`).
+- Stack: Laravel for Go (beta; never upgrade `go.laravel.com` without a dedicated ticket), SQLite stored outside the binary, frontend embedded into the release binary and unpacked into the data directory on start (`docs/adr/0001-single-binary-with-unpacked-assets.md`; background in `docs/embed-frontend-go.md`).
 - Tax engine lives in `internal/taxengine`: pure Go, no `go.laravel.com` imports, no I/O, no floats. Rupiah amounts are integers; percentages are basis points (27.5% = 2750).
 - Privacy: never ask for, store, or commit real figures, NIK/NPWP numbers, or real tax documents. Use disguised sample numbers in code, tests, tickets, and prompts.
 - Every tax rule value must carry a source reference and a verification status (`official`, `secondary`, or `unverified`). Never guess rule numbers, rates, or Coretax menu names; mark unknowns as `unverified` and open a research ticket.
