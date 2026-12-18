@@ -20,7 +20,13 @@ func Unpack(src fs.FS, dst string) error {
 		return err
 	}
 	if last, err := os.ReadFile(filepath.Join(dst, hashMarker)); err == nil && string(last) == hash {
-		return nil
+		complete, err := holdsEveryFile(src, dst)
+		if err != nil {
+			return err
+		}
+		if complete {
+			return nil
+		}
 	}
 
 	staging := dst + ".tmp"
@@ -50,6 +56,27 @@ func swap(staging, dst string) error {
 	}
 
 	return os.RemoveAll(previous)
+}
+
+// Names only: the marker vouches for the content, and a file edited on disk is not a reason to unpack again.
+func holdsEveryFile(src fs.FS, dst string) (bool, error) {
+	complete := true
+	err := fs.WalkDir(src, ".", func(path string, entry fs.DirEntry, err error) error {
+		if err != nil || entry.IsDir() {
+			return err
+		}
+
+		// Any failure to see the file counts as missing: unpacking again reports what is really wrong.
+		info, err := os.Stat(filepath.Join(dst, filepath.FromSlash(path)))
+		if err != nil || !info.Mode().IsRegular() {
+			complete = false
+			return fs.SkipAll
+		}
+
+		return nil
+	})
+
+	return complete, err
 }
 
 func contentHash(src fs.FS) (string, error) {
