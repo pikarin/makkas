@@ -3,6 +3,7 @@ package datadir_test
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"app/internal/datadir"
@@ -51,4 +52,38 @@ func TestCreateEnvNeverOverwritesAnExistingFile(t *testing.T) {
 	}
 
 	assertFile(t, filepath.Join(dir, ".env"), string(first))
+}
+
+func TestCreateEnvWritesTheReleaseSettingsOnADriveWithoutHardLinks(t *testing.T) {
+	datadir.WithoutHardLinks(t)
+	dir := t.TempDir()
+
+	if err := datadir.CreateEnv(dir, "makkas", "base64:c2FtcGxlLWtleQ=="); err != nil {
+		t.Fatal(err)
+	}
+
+	settings, err := os.ReadFile(filepath.Join(dir, ".env"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(settings), "APP_KEY=base64:c2FtcGxlLWtleQ==\n") {
+		t.Fatalf(".env = %q, want the release settings", settings)
+	}
+	if _, err := os.Stat(filepath.Join(dir, ".env.tmp")); !os.IsNotExist(err) {
+		t.Fatalf(".env.tmp was left behind (err = %v)", err)
+	}
+}
+
+func TestCreateEnvNeverOverwritesAnExistingFileOnADriveWithoutHardLinks(t *testing.T) {
+	datadir.WithoutHardLinks(t)
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, ".env"), []byte("APP_KEY=base64:Zmlyc3Qta2V5\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := datadir.CreateEnv(dir, "makkas", "base64:c2Vjb25kLWtleQ=="); err != nil {
+		t.Fatal(err)
+	}
+
+	assertFile(t, filepath.Join(dir, ".env"), "APP_KEY=base64:Zmlyc3Qta2V5\n")
 }

@@ -8,6 +8,9 @@ import (
 	"strings"
 )
 
+// Swapped in tests: a drive without hard links cannot be created portably.
+var link = os.Link
+
 // CreateEnv writes the release settings to dir/.env, unless one is already there.
 func CreateEnv(dir, appName, appKey string) error {
 	path := filepath.Join(dir, ".env")
@@ -33,9 +36,35 @@ func CreateEnv(dir, appName, appKey string) error {
 	}
 	defer os.Remove(draft)
 
-	if err := os.Link(draft, path); err != nil && !errors.Is(err, fs.ErrExist) {
+	err := link(draft, path)
+	if err == nil || errors.Is(err, fs.ErrExist) {
+		return nil
+	}
+
+	return createWithoutLink(path, settings)
+}
+
+// Used when linking fails, as it does on drives that cannot hard link (exFAT, FAT32). Still never
+// replaces a .env, but a crash mid-write can leave a short one behind.
+func createWithoutLink(path, settings string) error {
+	file, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	if errors.Is(err, fs.ErrExist) {
+		return nil
+	}
+	if err != nil {
 		return err
 	}
 
-	return nil
+	_, err = file.WriteString(settings)
+	if err == nil {
+		err = file.Sync()
+	}
+	if closeErr := file.Close(); err == nil {
+		err = closeErr
+	}
+	if err != nil {
+		os.Remove(path)
+	}
+
+	return err
 }
