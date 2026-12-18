@@ -69,6 +69,52 @@ func TestUnpackReplacesFilesFromAnOlderReleaseWhenTheContentChanges(t *testing.T
 	}
 }
 
+func TestUnpackRestoresUnpackedFilesAndFoldersThatWereDeleted(t *testing.T) {
+	dst := filepath.Join(t.TempDir(), "public")
+	src := fstest.MapFS{
+		"favicon.ico":               {Data: []byte("icon")},
+		"build/.vite/manifest.json": {Data: []byte(`{"a":1}`)},
+		"build/assets/app-111.js":   {Data: []byte("console.log(1)")},
+	}
+	if err := datadir.Unpack(src, dst); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(filepath.Join(dst, "favicon.ico")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.RemoveAll(filepath.Join(dst, "build")); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := datadir.Unpack(src, dst); err != nil {
+		t.Fatal(err)
+	}
+
+	assertFile(t, filepath.Join(dst, "favicon.ico"), "icon")
+	assertFile(t, filepath.Join(dst, "build", ".vite", "manifest.json"), `{"a":1}`)
+	assertFile(t, filepath.Join(dst, "build", "assets", "app-111.js"), "console.log(1)")
+}
+
+func TestUnpackRestoresAFolderThatWasReplacedByAFile(t *testing.T) {
+	dst := filepath.Join(t.TempDir(), "public")
+	src := fstest.MapFS{"build/assets/app-111.js": {Data: []byte("one")}}
+	if err := datadir.Unpack(src, dst); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.RemoveAll(filepath.Join(dst, "build")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dst, "build"), []byte("not a folder"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := datadir.Unpack(src, dst); err != nil {
+		t.Fatal(err)
+	}
+
+	assertFile(t, filepath.Join(dst, "build", "assets", "app-111.js"), "one")
+}
+
 func assertFile(t *testing.T, path, want string) {
 	t.Helper()
 
