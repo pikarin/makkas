@@ -40,15 +40,11 @@ func prepare(options *laravel.Options) error {
 		cfg.App.BasePath = dir
 	}
 
-	if !startedToServe() {
+	if !serves(os.Args[1:]) {
 		return nil
 	}
 
 	return migrate(*options)
-}
-
-func startedToServe() bool {
-	return len(os.Args) == 1
 }
 
 func migrate(options laravel.Options) error {
