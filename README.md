@@ -63,6 +63,8 @@ Copy `dist/makkas` to any folder you can write to and start it:
 
 Then open <http://127.0.0.1:8765>. There is no install step. On every start the release binary creates or refreshes its data directory, runs any pending database migrations, and serves.
 
+Do not start it from inside a Go module, such as `dist/makkas` in this repository. The framework takes its root from the nearest `go.mod` above the working directory, so it would use the repository as its root: variables in the repository's `.env` that the data directory's `.env` does not set are exported into the process, and `key:generate` would read and write the repository's `.env`. Settings still come from the data directory. Copy the release binary out of the repository first, as `scripts/smoke.sh` does.
+
 ### The data directory
 
 By default the data directory is `data/` beside the release binary. To keep it elsewhere, for example when the release binary lives in a read-only location, set `MAKKAS_DATA_DIR`:
