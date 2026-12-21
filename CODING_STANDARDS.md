@@ -12,7 +12,7 @@ Read during review. The rules live in the files below; this file only says where
 ## Judgement calls
 
 - **Glossary avoid-lists bind domain terms.** Flag "build" or "executable" where it names the Release binary; let the ordinary word pass ("the frontend build", "an older build of the assets").
-- **Framework-free packages keep their tests beside them.** Packages that import no `go.laravel.com` (`internal/datadir`, and the tax engine per `AGENTS.md`) are tested with plain Go tests in the same folder. `tests/feature` is for behaviour that needs the application.
+- **Packages that need no running application keep their tests beside them.** `internal/datadir` and the tax engine are tested with plain Go tests in the same folder. `internal/datadir` may use framework helpers that need no application, such as `crypt`; the tax engine imports no `go.laravel.com` at all (`AGENTS.md`). `tests/feature` is for behaviour that needs the application.
 
 ## Enforced by CI
 
