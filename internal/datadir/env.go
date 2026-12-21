@@ -15,8 +15,8 @@ import (
 // Swapped in tests: a drive without hard links cannot be created portably.
 var link = os.Link
 
-// ErrIncompleteEnv reports a .env without a usable APP_KEY, as a first start cut short leaves behind.
-var ErrIncompleteEnv = errors.New("an incomplete .env")
+// ErrIncompleteEnv reports a .env that cannot be read or has no usable APP_KEY.
+var ErrIncompleteEnv = errors.New("incomplete")
 
 // CreateEnv writes the release settings to dir/.env, unless one is already there, and refuses an
 // incomplete one.
@@ -33,7 +33,7 @@ func CreateEnv(dir, appName, appKey string) error {
 		"SESSION_DRIVER=database",
 		"CACHE_STORE=database",
 		"QUEUE_CONNECTION=sync",
-		// Last, so that any cut in the file removes the key or breaks it, which checkEnv notices.
+		// Last, so any cut in the file removes or breaks the key...
 		"APP_KEY=" + appKey,
 		"",
 	}, "\n")
@@ -54,8 +54,7 @@ func CreateEnv(dir, appName, appKey string) error {
 	return checkEnv(path)
 }
 
-// Used when linking fails, as it does on drives that cannot hard link (exFAT, FAT32). Still never
-// replaces a .env, but a crash mid-write can leave a short one behind, which checkEnv then refuses.
+// For drives that cannot hard link (exFAT, FAT32): a crash mid-write can leave a short .env, which checkEnv refuses...
 func createWithoutLink(path, settings string) error {
 	file, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
 	if errors.Is(err, fs.ErrExist) {
@@ -79,7 +78,7 @@ func createWithoutLink(path, settings string) error {
 	return err
 }
 
-// Never repairs the file: it may be a .env the user edited, or one another start is still writing.
+// Never repairs the file: the user may have edited it, or another start may still be writing it...
 func checkEnv(path string) error {
 	contents, err := os.ReadFile(path)
 	if err != nil {
@@ -87,14 +86,17 @@ func checkEnv(path string) error {
 	}
 
 	settings, err := godotenv.Unmarshal(string(contents))
-	if err == nil {
-		_, err = crypt.New(settings["APP_KEY"], crypt.AES256CBC)
-	}
 	if err != nil {
-		return fmt.Errorf("%s has no usable APP_KEY, so it is likely %w left by an interrupted first start "+
-			"(or another start of makkas is still writing it); delete it and start again to generate a new one",
-			path, ErrIncompleteEnv)
+		return incompleteEnv(path, err.Error())
+	}
+	if _, err := crypt.New(settings["APP_KEY"], crypt.AES256CBC); err != nil {
+		return incompleteEnv(path, "no usable APP_KEY")
 	}
 
 	return nil
+}
+
+func incompleteEnv(path, problem string) error {
+	return fmt.Errorf("%s is %w (%s), probably because the first start was interrupted or another start "+
+		"of makkas is still writing it: delete the file and start again to generate a new one", path, ErrIncompleteEnv, problem)
 }
