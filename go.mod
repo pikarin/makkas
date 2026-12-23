@@ -6,7 +6,7 @@ ignore ./node_modules
 
 require (
 	github.com/joho/godotenv v1.5.1
-	go.laravel.com v0.3.0
+	go.laravel.com v0.5.0
 )
 
 require (

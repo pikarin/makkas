@@ -5,7 +5,7 @@ import (
 	"strings"
 )
 
-// The options every command accepts, as go.laravel.com v0.3.0 declares them
+// The options every command accepts, as go.laravel.com v0.5.0 declares them
 // in globalFlags (command.go). Help is left out: it never serves.
 var globalOptions = []string{"q", "quiet", "v", "vv", "vvv", "verbose", "n", "no-interaction"}
 
